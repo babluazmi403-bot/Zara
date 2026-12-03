@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<title>Zara</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#000;--fg:#f2eefc;--mut:#8a84a3;--card:#15121f;--acc:#a78bfa;--me:#2a2150;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box}
+button{font:inherit;color:var(--fg);background:var(--card);border:1px solid #2c2744;border-radius:12px;padding:10px 14px}
+#sleep{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#000;text-align:center;padding:24px}
+#zzz{font-size:38px;color:#2b2742;animation:fl 3s ease-in-out infinite}
+@keyframes fl{50%{opacity:.3;transform:translateY(-8px)}}
+#sstat{color:#4d4766;font-size:15px}
+#app{display:none;height:100%;flex-direction:column;padding:12px;gap:10px}
+#top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#top small{color:var(--mut)}
+#av{height:200px;display:flex;justify-content:center;align-items:center}
+#av svg,#av img{height:100%;max-width:100%;border-radius:50%;transition:box-shadow .4s}
+#av img{display:none;aspect-ratio:1;object-fit:cover}
+#av.m-happy svg,#av.m-happy img{box-shadow:0 0 30px #a78bfa66}
+#av.m-shy svg,#av.m-shy img{box-shadow:0 0 30px #f9a8d466}
+#av.m-sad svg,#av.m-sad img{box-shadow:0 0 30px #60a5fa55}
+#av.m-teasing svg,#av.m-teasing img{box-shadow:0 0 30px #fbbf2455}
+#log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px}
+.b{max-width:85%;padding:9px 13px;border-radius:16px;line-height:1.4;font-size:16px;background:var(--card);align-self:flex-start;word-wrap:break-word}
+.b.u{background:var(--me);align-self:flex-end}
+.b a{color:var(--acc)}
+#row{display:flex;gap:8px}
+#inp{flex:1;min-width:0;font:inherit;color:var(--fg);background:var(--card);border:1px solid #2c2744;border-radius:12px;padding:11px}
+#tools{display:flex;gap:8px;flex-wrap:wrap}
+#tools button{font-size:13px;padding:7px 10px}
+</style>
+</head>
+<body>
+<div id="sleep">
+  <div id="zzz">z z z</div>
+  <div id="sstat">Zara so rahi hai</div>
+  <button id="go">🎤 Sunna shuru karo</button>
+  <button id="key2">🔑 API key</button>
+</div>
+
+<div id="app">
+  <div id="top"><b>Zara</b><small id="st">jaag rahi hai</small></div>
+  <div id="av" class="m-happy">
+    <img id="avimg" alt="Zara">
+    <svg id="avsvg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+      <rect width="200" height="200" fill="#1b1530"/>
+      <path d="M30 200V90C30 40 65 18 100 18s70 22 70 72v110z" fill="#2a1f5c"/>
+      <path d="M60 18 78 80" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+      <circle cx="100" cy="112" r="52" fill="#ffe6dc"/>
+      <path d="M48 100C52 50 90 40 100 40s48 10 52 60c-18-14-34-30-40-44-10 22-34 36-64 44z" fill="#2a1f5c"/>
+      <rect x="74" y="160" width="52" height="9" rx="4" fill="#6fa8ff"/>
+      <ellipse id="bl1" cx="70" cy="128" rx="10" ry="6" fill="#ff9db5" opacity="0"/>
+      <ellipse id="bl2" cx="130" cy="128" rx="10" ry="6" fill="#ff9db5" opacity="0"/>
+      <g id="eyes"></g><g id="mouth"></g>
+    </svg>
+  </div>
+  <div id="log"></div>
+  <div id="row"><input id="inp" placeholder="Kuch likho..." autocomplete="off"><button id="send">Bhejo</button></div>
+  <div id="tools">
+    <button id="slp">😴 So jao</button>
+    <button id="key1">🔑 API key</button>
+    <button id="img">🖼 Avatar image</button>
+    <button id="mem">🧠 Yaadein</button>
+    <button id="clr">🗑 Yaadein mitao</button>
+    <input type="file" id="file" accept="image/*" hidden>
+  </div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let facts=LS.get('z_facts',[]),hist=LS.get('z_hist',[]),awake=false,speaking=false,listening=false,rec=null,busy=false;
+
+const S='stroke="#2a2140" stroke-width="4" fill="none" stroke-linecap="round"';
+const OPEN='<ellipse cx="80" cy="108" rx="9" ry="12" fill="#5b7cff"/><ellipse cx="120" cy="108" rx="9" ry="12" fill="#5b7cff"/><circle cx="83" cy="103" r="3.5" fill="#fff"/><circle cx="123" cy="103" r="3.5" fill="#fff"/>';
+const HAPPYE='<path d="M68 110q12-16 24 0M108 110q12-16 24 0" '+S+'/>';
+const CLOSED='<path d="M68 108q12 10 24 0M108 108q12 10 24 0" '+S+'/>';
+const M={
+ happy:[HAPPYE,'<path d="M88 138q12 13 24 0" '+S+'/>',0],
+ shy:[OPEN,'<path d="M94 142q6 4 12 0" '+S+'/>',.9],
+ sad:[OPEN,'<path d="M88 146q12-11 24 0" '+S+'/>',0],
+ teasing:[OPEN,'<path d="M86 140q16 12 28-4" '+S+'/>',.4],
+ sleep:[CLOSED,'<path d="M95 142h10" '+S+'/>',0]
+};
+function setMood(m){
+  if(!M[m])m='happy';
+  $('#eyes').innerHTML=M[m][0];$('#mouth').innerHTML=M[m][1];
+  $('#bl1').setAttribute('opacity',M[m][2]);$('#bl2').setAttribute('opacity',M[m][2]);
+  $('#av').className='m-'+(m==='sleep'?'sad':m);
+}
+function showAv(){
+  const im=LS.get('z_img',null);
+  if(im){$('#avimg').src=im;$('#avimg').style.display='block';$('#avsvg').style.display='none'}
+  else{$('#avimg').style.display='none';$('#avsvg').style.display='block'}
+}
+$('#img').onclick=()=>$('#file').click();
+$('#file').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const im=new Image();
+  im.onload=()=>{
+    const c=document.createElement('canvas'),s=Math.min(1,480/Math.max(im.width,im.height));
+    c.width=im.width*s;c.height=im.height*s;
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    LS.set('z_img',c.toDataURL('image/jpeg',.8));showAv();
+  };
+  im.src=URL.createObjectURL(f);
+};
+
+function add(role,text,link){
+  const d=document.createElement('div');d.className='b'+(role==='u'?' u':'');
+  d.textContent=text;
+  if(link){d.appendChild(document.createElement('br'));const a=document.createElement('a');a.href=link;a.target='_blank';a.rel='noopener';a.textContent='▶ YouTube par kholo';d.appendChild(a)}
+  $('#log').appendChild(d);$('#log').scrollTop=1e9;
+}
+
+/* wake / sleep */
+function isWake(t){t=t.toLowerCase();return /(wake|weak|woke|wakeup|uth|utho|jag|jaag|वेक|उठ|जाग)/.test(t)||/^\s*(hey |ok )?(zara|zahra|zarah|sara|sarah|jara|zaara)\s*$/.test(t)}
+function isSleep(t){return /(so ja|sojao|so jao|go to sleep|good night|सो जा)/i.test(t)}
+function wake(){
+  if(awake)return;awake=true;
+  $('#sleep').style.display='none';$('#app').style.display='flex';
+  setMood('happy');showAv();
+  if(!$('#log').children.length)hist.slice(-6).forEach(h=>add(h.r,h.t));
+  ask('[User ne abhi tumhe jagaya hai. Chhota sa greeting do.]',true);
+}
+function sleep(){
+  awake=false;try{speechSynthesis.cancel()}catch(e){}
+  $('#app').style.display='none';$('#sleep').style.display='flex';
+  $('#sstat').textContent='Zara so rahi hai. Bolo: "zara wake up"';
+}
+
+/* mic */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function startRec(){
+  if(!SR){$('#sstat').textContent='Is browser mein mic nahi chalta. Android Chrome use karo.';return}
+  rec=new SR();rec.lang='en-IN';rec.continuous=true;rec.interimResults=true;
+  rec.onresult=e=>{
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const r=e.results[i],t=r[0].transcript;if(!awake)$('#sstat').textContent='Suna: '+t;
+      if(!awake){if(isWake(t)){wake();return}}
+      else if(r.isFinal){
+        if(isWake(t))continue;
+        if(isSleep(t)){sleep();return}
+        if(!speaking&&!busy&&t.trim())ask(t.trim());
+      }
+    }
+  };
+  rec.onend=()=>{if(listening&&!speaking)try{rec.start()}catch(e){}};
+  rec.onstart=()=>{if(!awake)$('#sstat').textContent='Sun rahi hun... bolo "zara wake up"'};rec.onerror=e=>{if(e.error==='no-speech'||e.error==='aborted')return;$('#sstat').textContent='Mic error: '+e.error+' (agar not-allowed hai to is page ko seedha Chrome mein kholo)';if(e.error==='not-allowed'||e.error==='service-not-allowed'){listening=false;$('#go').style.display='block'}};
+  listening=true;try{rec.start()}catch(e){}
+}
+$('#go').onclick=()=>{
+  $('#go').style.display='none';$('#sstat').textContent='Zara so rahi hai. Bolo: "zara wake up"';
+  try{navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}
+  startRec();
+};
+
+/* voice out */
+function speak(t){
+  if(!('speechSynthesis' in window)||!t)return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(t),v=speechSynthesis.getVoices();
+  u.voice=v.find(x=>/hi-IN/i.test(x.lang))||v.find(x=>/en-IN/i.test(x.lang))||null;
+  u.lang=u.voice?u.voice.lang:'hi-IN';u.pitch=1.3;
+  speaking=true;try{rec&&rec.stop()}catch(e){}
+  const done=()=>{speaking=false;if(listening)try{rec.start()}catch(e){}};
+  u.onend=done;u.onerror=done;speechSynthesis.speak(u);
+}
+
+/* brain */
+async function ask(text,hidden){
+  if(busy)return;busy=true;
+  if(!hidden){add('u',text);hist.push({r:'u',t:text})}
+  $('#st').textContent='soch rahi hai...';
+  try{
+    const key=localStorage.getItem('z_key');
+    if(!key){add('z','Pehle neeche 🔑 API key button dabake Gemini key daalo.');return}
+    const p='Tum Zara ho: ek pyaari, thodi sharmeeli, halki teasing karne wali anime girl AI dost. Roman Hinglish mein 1-2 chhote vaakya bolo, emoji kam. User ko "tum" bolo.\n'
+      +'Yaadein (user ke baare mein): '+JSON.stringify(facts)+'\nPichli baatein: '+JSON.stringify(hist.slice(-12))+'\nUser: '+text
+      +'\nSirf JSON do: {"reply":"Roman Hinglish jawab","say":"wahi jawab Devanagari Hindi mein, bolne ke liye","mood":"happy|shy|sad|teasing","remember":"user ka naya fact ya khali string","song":"agar user gaana lagwana chahe to YouTube search query, warna khali string"}';
+    const model=localStorage.getItem('z_model')||'gemini-2.5-flash';
+    const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts:[{text:p}]}],generationConfig:{responseMimeType:'application/json'}})});
+    const j=await res.json();if(!res.ok)throw new Error((j.error&&j.error.message)||res.status);
+    const o=JSON.parse(j.candidates[0].content.parts[0].text);
+    const reply=String(o.reply||'...');
+    let link=null;
+    if(o.song){link='https://www.youtube.com/results?search_query='+encodeURIComponent(String(o.song));
+      facts.push('Gaana maanga: '+String(o.song))}
+    if(o.remember){const r=String(o.remember).trim();if(r&&!facts.includes(r))facts.push(r)}
+    facts=facts.slice(-40);
+    hist.push({r:'z',t:reply});hist=hist.slice(-40);
+    LS.set('z_facts',facts);LS.set('z_hist',hist);
+    setMood(o.mood);add('z',reply,link);speak(String(o.say||reply));
+  }catch(e){add('z','Error: '+e.message)}
+  finally{busy=false;$('#st').textContent='jaag rahi hai'}
+}
+
+$('#send').onclick=()=>{const v=$('#inp').value.trim();if(v){$('#inp').value='';ask(v)}};
+$('#inp').onkeydown=e=>{if(e.key==='Enter')$('#send').click()};
+$('#slp').onclick=sleep;
+function setKey(){const k=prompt('Gemini API key paste karo:');if(k)localStorage.setItem('z_key',k.trim());const m=prompt('Model naam (khali chhodo to gemini-2.5-flash):');if(m)localStorage.setItem('z_model',m.trim())}
+$('#key1').onclick=setKey;$('#key2').onclick=setKey;
+$('#mem').onclick=()=>add('z',facts.length?'Mujhe yaad hai: '+facts.join(' | '):'Abhi tak kuch yaad nahi hai.');
+$('#clr').onclick=()=>{facts=[];hist=[];LS.set('z_facts',facts);LS.set('z_hist',hist);$('#log').innerHTML='';add('z','Sab bhool gayi.')};
+setMood('happy');showAv();
+</script>
+</body>
+</html>
